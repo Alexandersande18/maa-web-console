@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"slices"
 	"sync"
 	"syscall"
 	"time"
@@ -299,6 +300,11 @@ func (m *Maa) Notify(message string) {
 func (m *Maa) Execute(ctx context.Context, tasks []dto.Tasker) error {
 	if err := ctx.Err(); err != nil {
 		return err
+	}
+	if slices.ContainsFunc(tasks, func(task dto.Tasker) bool { return task.GetType() == dto.Fight }) {
+		if err := refreshActivityTasks(ctx, m.cfg.ResourcePath, m.cfg.ClientType); err != nil && ctx.Err() == nil {
+			log.WithError(err).WithField("instance", m.cfg.ID).Warn("MAA 活动关卡热更新检查失败，继续使用本地资源")
+		}
 	}
 	if err := reloadResources(ctx, m.cfg.ResourcePath, m.cfg.ClientType); err != nil {
 		return err

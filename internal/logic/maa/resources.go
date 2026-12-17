@@ -91,22 +91,50 @@ func prepareHotUpdate(root string) error {
 	if err != nil {
 		return err
 	}
-	dir := filepath.Join(root, "resource", "tasks")
-	if err = os.MkdirAll(dir, 0755); err != nil {
-		return err
+	_, err = replaceTasksCache(filepath.Join(root, "resource", "tasks", "tasks.json"), data)
+	return err
+}
+
+func replaceTasksCache(path string, data []byte) (bool, error) {
+	previous, err := os.ReadFile(path)
+	if err == nil && bytes.Equal(previous, data) {
+		return false, nil
 	}
-	dst := filepath.Join(dir, "tasks.json")
-	if previous, readErr := os.ReadFile(dst); readErr == nil && bytes.Equal(previous, data) {
-		return nil
+	if err != nil && !os.IsNotExist(err) {
+		return false, err
 	}
-	return os.WriteFile(dst, data, 0644)
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return false, err
+	}
+	tmp, err := os.CreateTemp(dir, ".tasks-*.tmp")
+	if err != nil {
+		return false, err
+	}
+	defer os.Remove(tmp.Name())
+	_, writeErr := tmp.Write(data)
+	closeErr := tmp.Close()
+	if writeErr != nil {
+		return false, writeErr
+	}
+	if closeErr != nil {
+		return false, closeErr
+	}
+	if err := os.Rename(tmp.Name(), path); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func usesGlobalResources(client string) bool {
+	return client != "" && client != "Official" && client != "Bilibili"
 }
 
 // Paths are the parents of resource/. Match the official CN loading order:
 // base -> cache; overseas resources follow their corresponding base layer.
 func loadResources(root, client string) error {
 	roots := []string{root, filepath.Join(root, "cache")}
-	if client != "" && client != "Official" && client != "Bilibili" {
+	if usesGlobalResources(client) {
 		roots = append(roots, filepath.Join(root, "resource", "global", client), filepath.Join(root, "cache", "resource", "global", client))
 	}
 	for i, path := range roots {

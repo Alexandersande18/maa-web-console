@@ -1,19 +1,19 @@
 {
   "WebNav@SPA3@Begin": {
-    "doc": "到达卫戍协议规程主界面后交给上游刷等级奖励",
+    "doc": "进入卫戍协议规程并确认个人模拟后交给上游刷等级奖励",
     "algorithm": "JustReturn",
     "sub": ["WebNav@SPA3@Navigate", "WebNav@SPA3@Ready"],
     "next": ["MiniGame@SPA@Begin"]
   },
   "WebNav@SPA3@FromCurrentPage": {
     "algorithm": "JustReturn",
-    "sub": ["WebNav@SPA3@Ready"],
+    "sub": ["WebNav@SPA3@EnsureIndependent"],
     "next": ["MiniGame@SPA@Begin"]
   },
   "WebNav@SPA3@Navigate": {
     "algorithm": "JustReturn",
     "next": [
-      "WebNav@SPA3@Ready",
+      "WebNav@SPA3@EnsureIndependent#next",
       "WebNav@SPA3@OpenOverview",
       "WebNav@SPA3@FromTodoList",
       "WebNav@SPA3@OpenTerminalTab",
@@ -21,13 +21,33 @@
       "WebNav@SPA3@Back"
     ]
   },
+  "WebNav@SPA3@EnsureIndependent": {
+    "algorithm": "JustReturn",
+    "next": ["WebNav@SPA3@Ready", "WebNav@SPA3@JointMode"]
+  },
   "WebNav@SPA3@Ready": {
     "doc": "确认默认主题的极速模拟按钮与规程标题同时存在",
     "baseTask": "MiniGame@SPA@EnterIndependentQuickly",
-    "template": "MiniGame@SPA@EnterIndependentQuickly.png",
+    "template": "StrongholdProtocol@EnterIndependentQuickly.png",
     "action": "DoNothing",
     "sub": ["WebNav@SPA3@ConfirmTitle"],
     "next": []
+  },
+  "WebNav@SPA3@JointMode": {
+    "doc": "搜寻队友仅出现在联合模拟，确认规程标题后再切换",
+    "algorithm": "OcrDetect",
+    "text": ["搜寻队友"],
+    "fullMatch": true,
+    "roi": [1097, 640, 150, 56],
+    "sub": ["WebNav@SPA3@ConfirmTitle", "WebNav@SPA3@ToggleMode"],
+    "next": ["WebNav@SPA3@Ready"]
+  },
+  "WebNav@SPA3@ToggleMode": {
+    "doc": "个人模拟和联合模拟共用一个开关，点击一次后复核极速模拟按钮",
+    "algorithm": "JustReturn",
+    "action": "ClickRect",
+    "specificRect": [1128, 550, 68, 28],
+    "postDelay": 500
   },
   "WebNav@SPA3@ConfirmTitle": {
     "algorithm": "OcrDetect",
@@ -40,7 +60,7 @@
     "roi": [985, 505, 210, 69],
     "action": "ClickSelf",
     "postDelay": 900,
-    "next": ["WebNav@SPA3@Ready"]
+    "next": ["WebNav@SPA3@EnsureIndependent#next"]
   },
   "WebNav@SPA3@FromTodoList": {
     "algorithm": "OcrDetect",
@@ -48,7 +68,7 @@
     "roi": [1010, 97, 240, 408],
     "action": "ClickSelf",
     "postDelay": 900,
-    "next": ["WebNav@SPA3@Ready", "WebNav@SPA3@OpenOverview", "WebNav@SPA3@OpenTerminalTab"]
+    "next": ["WebNav@SPA3@EnsureIndependent#next", "WebNav@SPA3@OpenOverview", "WebNav@SPA3@OpenTerminalTab"]
   },
   "WebNav@SPA3@OpenTerminalTab": {
     "doc": "识别到终端下方的长期探索图标，再点同一栏最右侧的卫戍协议",
